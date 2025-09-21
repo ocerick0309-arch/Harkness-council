@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Harkness Institute — Student Council</title>
+  <meta name="description" content="Transparencia del presupuesto, gastos, eventos y buzón de sugerencias del Student Council." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#0ea5e9',
+            primaryDark: '#0284c7',
+            ink: '#0b1220',
+            card: 'rgba(255,255,255,0.06)'
+          },
+          boxShadow: { glow: '0 10px 30px rgba(14,165,233,0.25)' }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    .glass { backdrop-filter: saturate(180%) blur(14px); background: rgba(255,255,255,0.06); }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white selection:bg-primary/30">
+
+  <!-- NAV -->
+  <header class="sticky top-0 z-50 border-b border-white/10 bg-slate-950/70 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="#home" class="font-semibold tracking-wide">Harkness Institute · Student Council</a>
+      <nav class="hidden md:flex items-center gap-6 text-sm">
+        <a class="hover:text-primary" href="#presupuesto">Presupuesto</a>
+        <a class="hover:text-primary" href="#gastos">Gastos</a>
+        <a class="hover:text-primary" href="#eventos">Eventos</a>
+        <a class="hover:text-primary" href="#buzon">Buzón</a>
+      </nav>
+      <button id="menuBtn" class="md:hidden p-2 rounded-lg border border-white/10" aria-label="Abrir menú">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+    <div id="mobileNav" class="hidden md:hidden px-4 pb-4 space-y-2">
+      <a href="#presupuesto" class="block py-2 border-b border-white/10">Presupuesto</a>
+      <a href="#gastos" class="block py-2 border-b border-white/10">Gastos</a>
+      <a href="#eventos" class="block py-2 border-b border-white/10">Eventos</a>
+      <a href="#buzon" class="block py-2">Buzón</a>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section id="home" class="relative overflow-hidden">
+    <div class="absolute inset-0 -z-10">
+      <div class="absolute -top-24 -left-24 w-80 h-80 bg-primary/30 blur-3xl rounded-full"></div>
+      <div class="absolute -bottom-24 -right-24 w-80 h-80 bg-emerald-400/20 blur-3xl rounded-full"></div>
+    </div>
+
+    <div class="max-w-7xl mx-auto px-4 py-16 md:py-24 grid md:grid-cols-2 gap-10 items-center">
+      <div>
+        <span class="inline-flex items-center gap-2 text-[11px] md:text-xs uppercase tracking-widest text-primary border border-primary/40 bg-primary/10 px-3 py-1 rounded-full mb-3">Demo · Sitio de prueba</span>
+        <h1 class="text-4xl md:text-6xl font-extrabold leading-tight">
+          <span class="block">Harkness Institute</span>
+          <span class="block text-primary">Student Council</span>
+        </h1>
+        <p class="mt-5 text-slate-300 max-w-prose">Transparencia real del presupuesto, registro de gastos, calendario de eventos y un buzón de sugerencias para escucharte. Todo en un solo lugar.</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a href="#presupuesto" class="px-5 py-3 rounded-2xl bg-primary hover:bg-primaryDark transition shadow-glow">Ver presupuesto</a>
+          <a href="#buzon" class="px-5 py-3 rounded-2xl border border-white/15 hover:bg-white/5 transition">Dejar sugerencia</a>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div class="glass rounded-3xl p-5 border border-white/10">
+          <p class="text-sm text-slate-300">Saldo actual</p>
+          <p id="saldoActual" class="mt-1 text-2xl font-bold">—</p>
+        </div>
+        <div class="glass rounded-3xl p-5 border border-white/10">
+          <p class="text-sm text-slate-300">Gasto del mes</p>
+          <p id="gastoMes" class="mt-1 text-2xl font-bold">—</p>
+        </div>
+        <div class="glass rounded-3xl p-5 border border-white/10 col-span-2">
+          <canvas id="chartCategorias" height="130"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRESUPUESTO -->
+  <section id="presupuesto" class="py-16 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex items-end justify-between flex-wrap gap-4">
+        <div>
+          <h2 class="text-3xl md:text-4xl font-bold">Presupuesto</h2>
+          <p class="mt-2 text-slate-300">Resumen general con ingresos, egresos y saldo.</p>
+        </div>
+        <!-- Acciones deshabilitadas en modo demo -->
+      </div>
+
+      <div class="mt-8 grid md:grid-cols-4 gap-4">
+        <div class="glass rounded-2xl p-5 border border-white/10">
+          <p class="text-sm text-slate-300">Presupuesto base</p>
+          <p id="presupuestoBase" class="mt-1 text-2xl font-bold">—</p>
+        </div>
+        <div class="glass rounded-2xl p-5 border border-white/10">
+          <p class="text-sm text-slate-300">Ingresos totales</p>
+          <p id="ingresosTotales" class="mt-1 text-2xl font-bold">—</p>
+        </div>
+        <div class="glass rounded-2xl p-5 border border-white/10">
+          <p class="text-sm text-slate-300">Egresos totales</p>
+          <p id="egresosTotales" class="mt-1 text-2xl font-bold">—</p>
+        </div>
+        <div class="glass rounded-2xl p-5 border border-white/10">
+          <p class="text-sm text-slate-300">Saldo</p>
+          <p id="saldo" class="mt-1 text-2xl font-bold">—</p>
+        </div>
+      </div>
+
+      <div class="mt-8">
+        <div class="h-3 w-full bg-white/10 rounded-full overflow-hidden">
+          <div id="barraSaldo" class="h-full bg-primary" style="width:0%"></div>
+        </div>
+        <p id="textoBarra" class="text-xs text-slate-400 mt-2">—</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GASTOS (tabla) -->
+  <section id="gastos" class="py-16">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex items-end justify-between flex-wrap gap-4">
+        <div>
+          <h2 class="text-3xl md:text-4xl font-bold">Detalle de gastos</h2>
+          <p class="mt-2 text-slate-300">Filtra por categoría y mes.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center">
+          <select id="filtroCategoria" class="rounded-xl bg-white/10 border border-white/15 px-3 py-2">
+            <option value="">Todas las categorías</option>
+          </select>
+          <input id="filtroMes" type="month" class="rounded-xl bg-white/10 border border-white/15 px-3 py-2"/>
+          <button id="btnLimpiarFiltros" class="px-3 py-2 rounded-xl border border-white/15 hover:bg-white/10">Limpiar</button>
+        </div>
+      </div>
+
+      <div class="mt-6 overflow-x-auto">
+        <table class="min-w-full text-sm">
+          <thead>
+            <tr class="text-left text-slate-300">
+              <th class="py-3 pr-4">Fecha</th>
+              <th class="py-3 pr-4">Categoría</th>
+              <th class="py-3 pr-4">Descripción</th>
+              <th class="py-3 pr-4">Monto</th>
+            </tr>
+          </thead>
+          <tbody id="tablaGastos" class="align-top"></tbody>
+        </table>
+      </div>
+
+      <div class="mt-6 grid md:grid-cols-3 gap-4">
+        <div class="glass rounded-2xl p-5 border border-white/10"><canvas id="chartMes" height="110"></canvas></div>
+        <div class="glass rounded-2xl p-5 border border-white/10"><canvas id="chartLinea" height="110"></canvas></div>
+        <div class="glass rounded-2xl p-5 border border-white/10">
+          <h3 class="font-semibold mb-2">Notas</h3>
+          <p class="text-slate-300 text-sm">Estos datos son de demostración. Edita el arreglo <span class="font-mono">data</span> en el código para usar cifras reales.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVENTOS -->
+  <section id="eventos" class="py-16 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4">
+      <div class="flex items-end justify-between flex-wrap gap-4">
+        <div>
+          <h2 class="text-3xl md:text-4xl font-bold">Próximos eventos</h2>
+          <p class="mt-2 text-slate-300">Actividades del consejo y de las casas.</p>
+        </div>
+        <button id="btnAgregarEventoDemo" class="px-4 py-2 rounded-xl bg-white/10 border border-white/15 hover:bg-white/15">Agregar evento (demo)</button>
+      </div>
+
+      <div id="listaEventos" class="mt-8 grid md:grid-cols-3 gap-4"></div>
+    </div>
+  </section>
+
+  <!-- BUZÓN -->
+  <section id="buzon" class="py-16">
+    <div class="max-w-3xl mx-auto px-4">
+      <h2 class="text-3xl md:text-4xl font-bold text-center">Buzón de sugerencias</h2>
+      <p class="mt-2 text-slate-300 text-center">Tu voz cuenta. Envía ideas, quejas o propuestas. Se enviarán por correo a <span class="font-mono">erick.otrtega@harknessinstitute.com</span> <span class="text-xs text-slate-400">(modo demo: el envío real está deshabilitado)</span> y se guardarán localmente en tu navegador.</p>
+
+      <form id="formBuzon" class="mt-8 glass rounded-3xl p-6 border border-white/10 space-y-4">
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div>
+            <label class="text-sm text-slate-300">Nombre (opcional)</label>
+            <input name="nombre" type="text" class="mt-1 w-full rounded-xl bg-white/10 border border-white/15 px-3 py-2 focus:outline-none focus:border-primary" placeholder="Tu nombre"/>
+          </div>
+          <div>
+            <label class="text-sm text-slate-300">Correo (opcional)</label>
+            <input name="correo" type="email" class="mt-1 w-full rounded-xl bg-white/10 border border-white/15 px-3 py-2 focus:outline-none focus:border-primary" placeholder="correo@colegio.edu"/>
+          </div>
+        </div>
+        <div>
+          <label class="text-sm text-slate-300">Tema</label>
+          <select name="tema" class="mt-1 w-full rounded-xl bg-white/10 border border-white/15 px-3 py-2 focus:outline-none focus:border-primary">
+            <option>Actividad estudiantil</option>
+            <option>Infraestructura</option>
+            <option>Transparencia</option>
+            <option>Académico</option>
+            <option>Otro</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-sm text-slate-300">Mensaje</label>
+          <textarea name="mensaje" required rows="4" class="mt-1 w-full rounded-xl bg-white/10 border border-white/15 px-3 py-2 focus:outline-none focus:border-primary" placeholder="Cuéntanos tu idea o problema..."></textarea>
+        </div>
+        <div class="flex items-center justify-between">
+          <label class="inline-flex items-center gap-2 text-sm text-slate-300"><input name="anonimo" type="checkbox" class="rounded bg-white/10 border-white/20"/> Enviar anónimo</label>
+          <button class="px-5 py-3 rounded-2xl bg-primary hover:bg-primaryDark">Enviar</button>
+        </div>
+      </form>
+
+      <details class="mt-6 glass rounded-2xl p-5 border border-white/10">
+        <summary class="cursor-pointer font-medium">Ver sugerencias guardadas (local)</summary>
+        <div id="listaSugerencias" class="mt-4 space-y-3"></div>
+        <div class="mt-4 flex gap-2">
+          <button id="btnBorrarSugerencias" class="px-3 py-2 rounded-xl border border-red-500/40 text-red-300 hover:bg-red-500/10">Borrar todo</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="py-10 border-t border-white/5">
+    <div class="max-w-7xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
+      <p class="text-sm text-slate-400">© 2025 Harkness Institute — Student Council</p>
+      <div class="flex items-center gap-3 text-sm">
+        <a href="#presupuesto" class="hover:text-primary">Presupuesto</a>
+        <span class="opacity-40">·</span>
+        <a href="#eventos" class="hover:text-primary">Eventos</a>
+        <span class="opacity-40">·</span>
+        <a href="#buzon" class="hover:text-primary">Buzón</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ====== Datos de demostración (edita aquí) ======
+    const data = {
+      presupuestoBase: 22500,
+      ingresos: [
+        { fecha: '2025-09-01', fuente: 'Patrocinios', monto: 27200, nota: 'Apoyos equipos y rifas' },
+        { fecha: '2025-09-10', fuente: 'Ventas evento', monto: 4800, nota: 'Tacos y tamales' }
+      ],
+      egresos: [
+        { fecha: '2025-09-02', categoria: 'Patrocinios a equipos', descripcion: 'Basquetbol', monto: 6000 },
+        { fecha: '2025-09-02', categoria: 'Patrocinios a equipos', descripcion: 'Voleibol', monto: 5000 },
+        { fecha: '2025-09-02', categoria: 'Patrocinios a equipos', descripcion: 'Fútbol', monto: 11200 },
+        { fecha: '2025-09-02', categoria: 'Patrocinios a equipos', descripcion: 'Tochito bandera', monto: 5000 },
+        { fecha: '2025-09-05', categoria: 'Premios', descripcion: 'Tarjetas de regalo', monto: 3000 },
+        { fecha: '2025-09-08', categoria: 'Ambiental', descripcion: 'Botes de basura orgánica', monto: 2500 },
+        { fecha: '2025-09-12', categoria: 'Actividades', descripcion: 'Material rally intercasas', monto: 1800 }
+      ],
+      eventos: [
+        { fecha: '', titulo: 'Taco Tuesday', lugar: 'Por anunciar' },
+        { fecha: '', titulo: 'PROM', lugar: 'Por anunciar' },
+        { fecha: '', titulo: 'Día de los Muertos', lugar: 'Por anunciar' },
+        { fecha: '', titulo: 'Recaudaciones de fondos', lugar: 'Por anunciar' },
+        { fecha: '', titulo: 'Búsquedas del tesoro sorpresas', lugar: 'Por anunciar' },
+        { fecha: '', titulo: 'Mini Masterchef', lugar: 'Por anunciar' }
+      ]
+    };
+
+    // ====== Debug helpers ======
+    const DEBUG = true;
+    const dbg = (...args) => { if (DEBUG) console.log('[SC DEBUG]', ...args); };
+    window.addEventListener('error', e => console.error('[SC DEBUG] window error:', e.message, e.filename, e.lineno, e.colno, e.error));
+    window.addEventListener('unhandledrejection', e => console.error('[SC DEBUG] unhandledrejection:', e.reason));
+    dbg('Script cargado', { ua: navigator.userAgent });
+
+    // ====== Utilidades ======
+    const $$ = (sel, root=document) => root.querySelector(sel);
+    const $$$ = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+    const fmt = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+
+    // ====== Cálculos de presupuesto ======
+    function totales() {
+      const ingresos = data.ingresos.reduce((a, i) => a + i.monto, 0);
+      const egresos = data.egresos.reduce((a, e) => a + e.monto, 0);
+      const saldo = data.presupuestoBase + ingresos - egresos;
+      dbg('totales()', { ingresos, egresos, saldo });
+      return { ingresos, egresos, saldo };
+    }
+
+    function actualizarResumen() {
+      dbg('actualizarResumen() start');
+      const { ingresos, egresos, saldo } = totales();
+      $$('#presupuestoBase').textContent = fmt.format(data.presupuestoBase);
+      $$('#ingresosTotales').textContent = fmt.format(ingresos);
+      $$('#egresosTotales').textContent = fmt.format(egresos);
+      $$('#saldo').textContent = fmt.format(saldo);
+      $$('#saldoActual').textContent = fmt.format(saldo);
+
+      // Barra relativa al presupuesto total disponible
+      const totalDisponible = data.presupuestoBase + ingresos;
+      const pct = Math.max(0, Math.min(100, ((saldo / totalDisponible) * 100)));
+      $$('#barraSaldo').style.width = pct + '%';
+      $$('#textoBarra').textContent = `Saldo ${fmt.format(saldo)} de ${fmt.format(totalDisponible)} (${pct.toFixed(0)}%)`;
+      dbg('actualizarResumen() done', { totalDisponible, pct });
+
+      // Gasto del mes actual
+      const ahora = new Date();
+      const ym = `${ahora.getFullYear()}-${String(ahora.getMonth()+1).padStart(2,'0')}`;
+      const gastoMes = data.egresos.filter(e => e.fecha.startsWith(ym)).reduce((a,e)=>a+e.monto,0);
+      $$('#gastoMes').textContent = fmt.format(gastoMes);
+      dbg('gastoMes', { ym, gastoMes });
+    }
+
+    // ====== Tabla de gastos y filtros ======
+    function poblarFiltros() {
+      const cats = [...new Set(data.egresos.map(e => e.categoria))].sort();
+      dbg('poblarFiltros()', cats);
+      const sel = $$('#filtroCategoria');
+      cats.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c; opt.textContent = c; sel.appendChild(opt);
+      });
+    }
+
+    function renderTabla() {
+      const cuerpo = $$('#tablaGastos');
+      cuerpo.innerHTML = '';
+      const cat = $$('#filtroCategoria').value;
+      const mes = $$('#filtroMes').value; // yyyy-mm
+      const filas = data.egresos
+        .filter(e => !cat || e.categoria === cat)
+        .filter(e => !mes || e.fecha.startsWith(mes))
+        .sort((a,b) => a.fecha.localeCompare(b.fecha));
+      dbg('renderTabla()', { filtroCategoria: cat, filtroMes: mes, filas: filas.length });
+
+      filas.forEach(e => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="py-2 pr-4 text-slate-300">${e.fecha}</td>
+          <td class="py-2 pr-4">${e.categoria}</td>
+          <td class="py-2 pr-4 text-slate-300">${e.descripcion}</td>
+          <td class="py-2 pr-4 font-medium">${fmt.format(e.monto)}</td>`;
+        cuerpo.appendChild(tr);
+      });
+    }
+
+    // ====== Gráficas ======
+    let chartCategorias, chartMes, chartLinea;
+    function renderGraficas() {
+      dbg('renderGraficas() start');
+      // Categorías (dona)
+      const porCat = {};
+      data.egresos.forEach(e => porCat[e.categoria] = (porCat[e.categoria]||0) + e.monto);
+      const catLabels = Object.keys(porCat);
+      const catVals = Object.values(porCat);
+      dbg('grafica categorias', { labels: catLabels, values: catVals });
+      chartCategorias?.destroy();
+      chartCategorias = new Chart($$('#chartCategorias'), {
+        type: 'doughnut',
+        data: { labels: catLabels, datasets: [{ data: catVals }]},
+        options: { plugins: { legend: { labels: { color: '#e2e8f0' } }}}
+      });
+
+      // Gasto por mes (barras)
+      const porMes = {};
+      data.egresos.forEach(e => {
+        const k = e.fecha.slice(0,7); // yyyy-mm
+        porMes[k] = (porMes[k]||0) + e.monto;
+      });
+      const meses = Object.keys(porMes).sort();
+      const vals = meses.map(m => porMes[m]);
+      dbg('grafica barras por mes', { meses, vals });
+      chartMes?.destroy();
+      chartMes = new Chart($$('#chartMes'), {
+        type: 'bar',
+        data: { labels: meses, datasets: [{ data: vals }]},
+        options: { scales: { x: { ticks: { color: '#94a3b8'}}, y: { ticks: { color: '#94a3b8'}}}}
+      });
+
+      // Flujo acumulado (línea)
+      const movs = [];
+      data.ingresos.forEach(i => movs.push({ f:i.fecha, v: i.monto }));
+      data.egresos.forEach(e => movs.push({ f:e.fecha, v: -e.monto }));
+      movs.sort((a,b)=> a.f.localeCompare(b.f));
+      let acum = data.presupuestoBase;
+      const fechas = [], saldos = [];
+      movs.forEach(m => { acum += m.v; fechas.push(m.f); saldos.push(acum); });
+      dbg('grafica línea saldo', { fechas, saldos });
+      chartLinea?.destroy();
+      chartLinea = new Chart($$('#chartLinea'), {
+        type: 'line',
+        data: { labels: fechas, datasets: [{ data: saldos, fill:false }]},
+        options: { scales: { x: { ticks: { color: '#94a3b8'}}, y: { ticks: { color: '#94a3b8'}}}}
+      });
+      dbg('renderGraficas() done');
+    }
+
+    // ====== Eventos ======
+    function renderEventos() {
+      dbg('renderEventos() start');
+      const cont = $$('#listaEventos');
+      cont.innerHTML = '';
+      data.eventos.forEach(ev => {
+        const tieneFecha = ev.fecha && !Number.isNaN(new Date(ev.fecha).getTime());
+        const fechaTxt = tieneFecha ? new Date(ev.fecha).toLocaleString('es-MX', { dateStyle:'medium', timeStyle:'short' }) : 'Fecha por anunciar';
+        const card = document.createElement('div');
+        card.className = 'glass rounded-2xl p-5 border border-white/10';
+        card.innerHTML = `
+          <p class="text-sm text-slate-300">${fechaTxt}</p>
+          <h3 class="mt-1 font-semibold">${ev.titulo}</h3>
+          <p class="text-slate-300 text-sm">${ev.lugar || 'Por anunciar'}</p>
+        `;
+        cont.appendChild(card);
+      });
+      dbg('renderEventos() done', { total: data.eventos.length });
+    }
+
+    /* DEBUG: Bloque duplicado previo que causaba error de sintaxis fue comentado para permitir la depuración.
+    });
+          const card = document.createElement('div');
+          card.className = 'glass rounded-2xl p-5 border border-white/10';
+          card.innerHTML = `
+            <p class="text-sm text-slate-300">${fecha}</p>
+            <h3 class="mt-1 font-semibold">${ev.titulo}</h3>
+            <p class="text-slate-300 text-sm">${ev.lugar}</p>
+          `;
+          cont.appendChild(card);
+        });
+    }
+    */
+
+    // ====== Buzón (localStorage) ======
+    const KEY_SUG = 'harkness_sugerencias_v1';
+    function leerSugerencias() { try { return JSON.parse(localStorage.getItem(KEY_SUG))||[]; } catch (e) { console.error('[SC DEBUG] leerSugerencias error', e); return []; } }
+    function guardarSugerencia(s) { const arr = leerSugerencias(); arr.push(s); localStorage.setItem(KEY_SUG, JSON.stringify(arr)); dbg('guardarSugerencia()', s); }
+    function renderSugerencias() {
+      dbg('renderSugerencias() start');
+      const cont = $$('#listaSugerencias');
+      const arr = leerSugerencias();
+      cont.innerHTML = '';
+      if (!arr.length) { cont.innerHTML = '<p class="text-slate-400 text-sm">Aún no hay sugerencias.</p>'; dbg('renderSugerencias() vacío'); return; }
+      arr.forEach((s, i) => {
+        const div = document.createElement('div');
+        div.className = 'glass rounded-xl p-4 border border-white/10';
+        div.innerHTML = `
+          <p class="text-xs text-slate-400">#${i+1} · ${new Date(s.ts).toLocaleString('es-MX')}</p>
+          <p class="mt-1 text-sm"><span class="font-medium">${s.tema}</span> — ${s.mensaje}</p>
+          <p class="text-xs text-slate-400">${s.nombre? 'Nombre: '+s.nombre+' · ' : ''}${s.correo? 'Correo: '+s.correo : ''}</p>
+        `;
+        cont.appendChild(div);
+      });
+      dbg('renderSugerencias() done', { total: arr.length });
+    }
+
+    // ====== Eventos de UI ======
+    window.addEventListener('DOMContentLoaded', () => {
+      dbg('DOMContentLoaded');
+      console.table && console.table({ presupuestoBase: data.presupuestoBase });
+      console.table && console.table(data.ingresos.map(x=>({ tipo:'Ingreso', ...x })));
+      console.table && console.table(data.egresos.map(x=>({ tipo:'Egreso', ...x })));
+
+      // Mobile nav
+      const menuBtn = $$('#menuBtn');
+      const mobileNav = $$('#mobileNav');
+      menuBtn?.addEventListener('click', ()=> { mobileNav.classList.toggle('hidden'); dbg('menu toggle', { open: !mobileNav.classList.contains('hidden') }); });
+
+      poblarFiltros();
+      actualizarResumen();
+      renderTabla();
+      renderGraficas();
+      renderEventos();
+      renderSugerencias();
+
+      // Filtros
+      $$('#filtroCategoria').addEventListener('change', ()=> { dbg('change filtroCategoria', $$('#filtroCategoria').value); renderTabla(); renderGraficas(); });
+      $$('#filtroMes').addEventListener('change', ()=> { dbg('change filtroMes', $$('#filtroMes').value); renderTabla(); renderGraficas(); });
+      $$('#btnLimpiarFiltros').addEventListener('click', ()=> { dbg('limpiar filtros'); $$('#filtroCategoria').value=''; $$('#filtroMes').value=''; renderTabla(); renderGraficas(); });
+
+      // Exportar movimientos (bloque previo eliminado). Dejamos constancia para depuración.
+      /* DEBUG: código de exportación estaba parcialmente presente y generaba errores, se comenta para pruebas.
+        data.egresos.forEach(e => filas.push(['Egreso', e.fecha, e.categoria, e.descripcion, e.monto]));
+        exportCSV('movimientos_consejo.csv', filas);
+      */
+
+      // Demo agregar evento
+      $$('#btnAgregarEventoDemo').addEventListener('click', ()=>{
+        const ahora = new Date();
+        const f = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate()+7, 12, 0);
+        data.eventos.push({ fecha: f.toISOString().slice(0,16), titulo: 'Asamblea estudiantil', lugar: 'Patio central' });
+        dbg('btnAgregarEventoDemo', { agregado: data.eventos[data.eventos.length-1] });
+        renderEventos();
+      });
+
+      // Buzón
+      $$('#formBuzon').addEventListener('submit', (ev)=>{
+        ev.preventDefault();
+        const fd = new FormData(ev.target);
+        const sug = {
+          ts: Date.now(),
+          nombre: fd.get('anonimo')? '' : (fd.get('nombre')||''),
+          correo: fd.get('anonimo')? '' : (fd.get('correo')||''),
+          tema: fd.get('tema'),
+          mensaje: (fd.get('mensaje')||'').trim()
+        };
+        if (!sug.mensaje) { dbg('submit buzón sin mensaje'); return; }
+        guardarSugerencia(sug);
+        ev.target.reset();
+        alert('¡Gracias! Tu sugerencia fue enviada (modo demo, sin correo).');
+        renderSugerencias();
+      });
+
+      $$('#btnBorrarSugerencias').addEventListener('click', ()=>{
+        if (confirm('¿Borrar todas las sugerencias guardadas en este navegador?')) {
+          localStorage.removeItem(KEY_SUG);
+          dbg('Sugerencias borradas');
+          renderSugerencias();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
